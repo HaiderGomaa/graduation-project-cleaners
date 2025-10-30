@@ -1,0 +1,143 @@
+<div class="container py-4 mt-nav">
+  <!-- Filters -->
+  <div class="row g-3 mb-4 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label fw-bold">🔍 {{ 'ordersA.search_by_customer' | translate }}</label>
+      <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" class="form-control" [placeholder]="'ordersA.search_placeholder' | translate" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-bold">📌 {{ 'ordersA.status_title' | translate }}</label>
+      <select class="form-select" [(ngModel)]="selectedStatus" (change)="applyFilters()">
+        <option value="">{{ 'ordersA.status.all' | translate }}</option>
+        <option value="AwaitingWorkerAcceptance">🕒 {{ 'ordersA.status.awaiting' | translate }}</option>
+        <option value="ApprovedAndScheduled">✅ {{ 'ordersA.status.approved' | translate }}</option>
+        <option value="WaitOtpCodeCompleted">🔐 {{ 'ordersA.status.otp_wait' | translate }}</option>
+        <option value="Completed">🎉 {{ 'ordersA.status.completed' | translate }}</option>
+        <option value="Cancelled">❌ {{ 'ordersA.status.cancelled' | translate }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Orders -->
+  <div *ngFor="let order of filteredOrders" class="card mb-4 shadow-lg rounded-4"
+       [ngClass]="{
+         'border-start border-4 border-warning': order.status === 'AwaitingWorkerAcceptance',
+         'border-start border-4 border-info': order.status === 'ApprovedAndScheduled',
+         'border-start border-4 border-success': order.status === 'Completed',
+         'border-start border-4 border-dark': order.status === 'WaitOtpCodeCompleted',
+         'border-start border-4 border-danger': order.status === 'Cancelled'
+       }">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold text-primary mb-0">📦 {{ 'ordersA.order_number' | translate }}: {{ order.id }}</h4>
+        <span class="badge fs-6 px-3 py-2"
+          [ngClass]="{
+            'bg-warning text-dark': order.status === 'AwaitingWorkerAcceptance',
+            'bg-info text-dark': order.status === 'ApprovedAndScheduled',
+            'bg-success': order.status === 'Completed',
+            'bg-secondary': order.status === 'WaitOtpCodeCompleted',
+            'bg-danger': order.status === 'Cancelled'
+          }">{{order.status}}</span>
+      </div>
+
+      <ul class="list-unstyled mb-4 fs-6">
+        <li>
+          <strong>👤 {{ 'ordersA.customer' | translate }}:</strong> {{ order.customerName }}
+          <span *ngIf="ratingSummaries[order.customerId]">
+            - ⭐ {{ ratingSummaries[order.customerId]['averageRating'] | number: '1.1-1' }}
+          </span>
+        </li>
+        <li>
+          <strong>🧰 {{ 'ordersA.worker' | translate }}:</strong> {{ order.workerName }}
+          <span *ngIf="ratingSummaries[order.workerId]">
+            - ⭐ {{ ratingSummaries[order.workerId]['averageRating'] | number: '1.1-1' }}
+          </span>
+        </li>
+        <li><strong>💰 {{ 'ordersA.price' | translate }}:</strong> {{ order.totalAmount }} {{ 'ordersA.egp' | translate }}</li>
+        <li><strong>📅 {{ 'ordersA.date' | translate }}:</strong> {{ order.scheduledDate | date:'medium' }}</li>
+        <li><strong>📍 {{ 'ordersA.address' | translate }}:</strong> {{ order.address }} </li>
+      </ul>
+
+      <!-- Review Form -->
+      <div *ngIf="order.status === 'Completed'">
+        <div *ngIf="hasUserReviewed(order)">
+          <p class="mb-1"><strong>✅ {{ 'ordersA.your_rating' | translate }}:</strong></p>
+          <p>⭐ {{ getMyReview(order)?.rating }} / 5</p>
+          <p><em>{{ getMyReview(order)?.comment }}</em></p>
+        </div>
+
+        <div *ngIf="!hasUserReviewed(order)">
+          <label class="form-label">✨ {{ 'ordersA.rate_worker' | translate }}</label>
+          <div class="d-flex align-items-center gap-2">
+            <ng-container *ngFor="let star of [1,2,3,4,5]">
+              <i class="fa-star fa fs-4"
+                 [ngClass]="{
+                   'fas text-warning': hoveredStar >= star || ratingForm[order.id].rating >= star,
+                   'far text-muted': hoveredStar < star && ratingForm[order.id].rating < star
+                 }"
+                 (mouseenter)="hoveredStar = star"
+                 (mouseleave)="hoveredStar = 0"
+                 (click)="setRating(order.id, star)">
+              </i>
+            </ng-container>
+          </div>
+          <textarea class="form-control mt-2" rows="2" [(ngModel)]="ratingForm[order.id].comment"
+            [placeholder]="'ordersA.comment_optional' | translate"></textarea>
+          <button class="btn btn-sm btn-primary mt-2 fw-bold" (click)="submitReview(order)">
+            ✅ {{ 'ordersA.submit_review' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="row g-3">
+        <div class="col-md-4" *ngIf="!isWorker && order.status === 'AwaitingWorkerAcceptance'">
+          <input class="form-control" type="number" [(ngModel)]="newTotalAmount" [placeholder]="'ordersA.new_price' | translate" />
+          <button class="btn btn-outline-warning w-100 mt-1 fw-bold" (click)="updateTotalAmount(order.id)">💵 {{ 'ordersA.update_price' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="!isWorker && order.status === 'AwaitingWorkerAcceptance'">
+          <input class="form-control" type="date" [(ngModel)]="newScheduledDate" />
+          <button class="btn btn-outline-info w-100 mt-1 fw-bold" (click)="updateDate(order.id)">📆 {{ 'ordersA.update_date' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="!isWorker && order.status !== 'Completed'">
+          <input class="form-control" type="text" [(ngModel)]="cancelReason" [placeholder]="'ordersA.cancel_reason' | translate" />
+          <button class="btn btn-outline-danger w-100 mt-1 fw-bold" (click)="cancelOrder(order.id)">❌ {{ 'ordersA.cancel_order' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="isWorker && order.status === 'WaitOtpCodeCompleted'">
+          <input class="form-control" type="text" [(ngModel)]="workerOtpCode" [placeholder]="'ordersA.otp_placeholder' | translate" />
+          <button class="btn btn-dark w-100 mt-1 fw-bold" (click)="workerCompleteOrder(order.id)">🧑‍🔧 {{ 'ordersA.worker_complete' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="!isWorker && order.status === 'ApprovedAndScheduled'">
+          <button class="btn btn-success w-100 fw-bold" (click)="completeOrder(order.id)">🎯 {{ 'ordersA.customer_complete' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="isWorker && order.status === 'AwaitingWorkerAcceptance'">
+          <button class="btn btn-primary w-100 fw-bold" (click)="acceptOrder(order.id)">🤝 {{ 'ordersA.worker_accept' | translate }}</button>
+        </div>
+
+        <div class="col-md-4" *ngIf="order.status !== 'Completed'">
+          <button class="btn btn-outline-secondary w-100 fw-bold" (click)="goToChat(order)">💬 {{ 'ordersA.chat' | translate }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <nav *ngIf="totalPages > 1" class="d-flex justify-content-center mt-4">
+    <ul class="pagination">
+      <li class="page-item" [class.disabled]="pageIndex === 1">
+        <button class="page-link" (click)="goToPage(pageIndex - 1)">{{ 'ordersA.previous' | translate }}</button>
+      </li>
+      <li class="page-item disabled">
+        <span class="page-link">{{ 'ordersA.page' | translate }} {{ pageIndex }} {{ 'ordersA.of' | translate }} {{ totalPages }}</span>
+      </li>
+      <li class="page-item" [class.disabled]="pageIndex === totalPages">
+        <button class="page-link" (click)="goToPage(pageIndex + 1)">{{ 'ordersA.next' | translate }}</button>
+      </li>
+    </ul>
+  </nav>
+</div>

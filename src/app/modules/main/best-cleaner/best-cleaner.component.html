@@ -1,0 +1,61 @@
+<section class="py-5 section">
+  <div class="container text-center">
+    <h1 class="fw-bold gradient-pr">{{ 'BEST_CLEANER.TITLE' | translate }}</h1>
+    <p class="text-muted">{{ 'BEST_CLEANER.DESCRIPTION' | translate }}</p>
+
+    <div class="row">
+      <div class="col-lg-4 col-md-6" *ngFor="let worker of cleaners">
+        <div class="card border-0 shadow-sm">
+          <img
+            [src]="worker.profilePictureUrl || 'assets/Team-Member-Male-Placeholder.png'"
+            alt="Professional Image"
+            class="card-img-top mx-auto mt-3 w-100 img-fluid"
+            style="height: 330px; object-fit: cover"
+          />
+          <div class="card-body text-center">
+            <h5 class="fw-bold mb-0">{{ worker.fullName }}</h5>
+            <p class="text-success mb-2">
+              {{ worker.hourlyRate }} {{ 'CLEANERSA.PER_HOUR' | translate }}
+            </p>
+
+            <!-- الكاتيجوريز -->
+            <div class="mb-2">
+              <ng-container *ngFor="let category of worker.categories">
+                <span class="badge bg-secondary me-1">
+                  {{ getCategoryName(category) }}
+                </span>
+              </ng-container>
+            </div>
+
+            <!-- النجوم -->
+            <div class="d-flex justify-content-center align-items-center mb-2">
+              <ng-container *ngFor="let _ of [].constructor(math.floor(worker.averageRating))">
+                <i class="fas fa-star text-warning me-1"></i>
+              </ng-container>
+
+              <ng-container *ngIf="worker.averageRating % 1 >= 0.25 && worker.averageRating % 1 < 0.75">
+                <i class="fas fa-star-half-alt text-warning me-1"></i>
+              </ng-container>
+
+              <ng-container *ngFor="let _ of [].constructor(5 - math.ceil(worker.averageRating))">
+                <i class="far fa-star text-muted me-1"></i>
+              </ng-container>
+
+              <small class="text-muted">({{ worker.ratingsCount || 0 }})</small>
+            </div>
+
+            <button [routerLink]="['/services/workers', worker.id]" class="pr-btn w-100">
+              {{ 'BEST_CLEANER.BOOK_NOW' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <button class="pr-btn px-5" [routerLink]="['/services']">
+        {{ 'BEST_CLEANER.SEE_ALL' | translate }}
+      </button>
+    </div>
+  </div>
+</section>

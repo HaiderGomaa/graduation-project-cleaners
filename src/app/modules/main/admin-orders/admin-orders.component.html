@@ -1,0 +1,38 @@
+<div class="container mt-4">
+  <h3>{{ 'orders.title' | translate }}</h3>
+
+  <div *ngIf="isLoading" class="text-center my-3">
+    <div class="spinner-border text-primary" role="status"></div>
+  </div>
+
+  <table class="table table-striped table-bordered" *ngIf="!isLoading && orders.length">
+    <thead class="table-dark">
+      <tr>
+        <th>#</th>
+        <th>{{ 'orders.customer' | translate }}</th>
+        <th>{{ 'orders.worker' | translate }}</th>
+        <th>{{ 'orders.service' | translate }}</th>
+        <th>{{ 'orders.address' | translate }}</th>
+        <th>{{ 'orders.status' | translate }}</th>
+        <th>{{ 'orders.price' | translate }}</th>
+        <th>{{ 'orders.createdAt' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let order of orders; let i = index">
+        <td>{{ i + 1 }}</td>
+        <td>{{ order.customerName }}</td>
+        <td>{{ order.workerName }}</td>
+        <td>{{ order.serviceArabicName }}</td>
+        <td>{{ order.address }}</td>
+        <td>{{ order.status }}</td>
+        <td>{{ order.totalAmount | currency:'EGP' }}</td>
+        <td>{{ order.createdAt | date:'short' }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!isLoading && orders.length === 0" class="alert alert-warning">
+    {{ 'orders.noOrders' | translate }}
+  </div>
+</div>

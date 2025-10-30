@@ -1,0 +1,131 @@
+<div class="container-fluid p-4">
+  <!-- حالة التحميل -->
+  <div *ngIf="isLoading" class="alert alert-info">
+    {{ 'DASHBOARD.LOADING' | translate }}
+  </div>
+
+  <!-- حالة الخطأ -->
+  <div *ngIf="!isLoading && !dashboardData" class="alert alert-danger">
+    {{ 'DASHBOARD.LOAD_ERROR' | translate }}
+  </div>
+
+  <!-- عند توفر البيانات -->
+  <div *ngIf="dashboardData">
+    <!-- بطاقات إحصائية -->
+    <div class="row">
+      <!-- متوسط الفاتورة -->
+      <div class="col-md-4">
+        <div class="card text-white bg-primary mb-3">
+          <div class="card-body">
+            <h5 class="card-title">{{ 'DASHBOARD.AVG_TICKET' | translate }}</h5>
+            <h3 class="card-text">{{ dashboardData.averageTicketSize | currency: 'EGP' }}</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- إحصائيات الحالة -->
+      <div class="col-md-4" *ngFor="let status of dashboardData.statusCounts">
+        <div class="card text-white bg-info mb-3">
+          <div class="card-body">
+            <h5 class="card-title">{{ status.name }}</h5>
+            <h3 class="card-text">{{ status.count }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- الرسومات البيانية -->
+    <div class="row">
+      <!-- رسم الإيرادات اليومية -->
+      <div class="col-md-6">
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5>{{ 'DASHBOARD.DAILY_REVENUE' | translate }}</h5>
+            <div style="height: 300px;">
+              <canvas baseChart
+                      [datasets]="revenueChartData"
+                      [labels]="revenueChartLabels"
+                      [options]="revenueChartOptions"
+                      [type]="'line'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- رسم عدد الطلبات اليومية -->
+      <div class="col-md-6">
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5>{{ 'DASHBOARD.DAILY_ORDERS' | translate }}</h5>
+            <div style="height: 300px;">
+              <canvas baseChart
+                      [datasets]="ordersChartData"
+                      [labels]="ordersChartLabels"
+                      [options]="ordersChartOptions"
+                      [type]="'bar'">
+              </canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- أفضل التصنيفات -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5>{{ 'DASHBOARD.TOP_CATEGORIES' | translate }}</h5>
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'DASHBOARD.CATEGORY' | translate }}</th>
+                  <th>{{ 'DASHBOARD.REVENUE' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let category of dashboardData.topCategories; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ category.categoryName }}</td>
+                  <td>{{ category.revenue | currency: 'EGP' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- أفضل الفنيين -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card mb-4">
+          <div class="card-body">
+            <h5>{{ 'DASHBOARD.TOP_WORKERS' | translate }}</h5>
+            <table class="table table-bordered table-hover">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{{ 'DASHBOARD.WORKER_NAME' | translate }}</th>
+                  <th>{{ 'DASHBOARD.ORDERS_COUNT' | translate }}</th>
+                  <th>{{ 'DASHBOARD.REVENUE' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let worker of dashboardData.topWorkers; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ worker.workerName }}</td>
+                  <td>{{ worker.orders }}</td>
+                  <td>{{ worker.revenue | currency: 'EGP' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
